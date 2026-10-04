@@ -26,6 +26,7 @@ public sealed class StratzService
         _scheduler = scheduler;
         _botSettings = botSettings.Value;
         _httpClient = httpClientFactory.CreateClient();
+        // TODO check JWT expiry, notify before it invalidates
         _httpClient.DefaultRequestHeaders.Authorization = new("Bearer", _botSettings.StratzToken);
         _httpClient.BaseAddress = new Uri(StratzApiUrl);
         // TODO Stratz useragent header 'STRATZ_API'
