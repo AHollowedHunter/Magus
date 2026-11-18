@@ -1,33 +1,28 @@
-﻿using Magus.Common.Extensions;
-using System.Diagnostics.Contracts;
+﻿using System.Diagnostics.Contracts;
 using System.Text.RegularExpressions;
 
 namespace UltimyrArchives.Updater.Extensions;
 
 public static partial class KVObjectExtensions
 {
-    extension(KVObject? kvObject)
+    extension(KVObject kvObject)
     {
         [Pure]
-        public T[] ParseArray<T>(bool spaceIsSeparator = true, bool ignoreNonNumericChars = false) where T : IConvertible
+        public T[] ParseTextArray<T>() where T : IConvertible
         {
-            if (kvObject is null or { IsArray: true } or { IsCollection: true } or { IsNull: true })
+            // TODO redo this? Check if ValueType? dont use Convert??
+
+            if (kvObject is { IsArray: true } or { IsCollection: true } or { IsNull: true })
                 return [];
 
-            string stringValue = kvObject.ToString(CultureInfo.InvariantCulture);
-            if (ignoreNonNumericChars && typeof(T).IsNumeric())
-                stringValue = NonNumericChars.Replace(stringValue, "");
-
-            var values = spaceIsSeparator ? SeparatorsWithSpace.Split(stringValue) : SeparatorsWithoutSpace.Split(stringValue);
+            var values = SeparatorsWithSpace.Split(kvObject.ToString(CultureInfo.InvariantCulture));
+            
             var converted = from v in values
                 where !string.IsNullOrEmpty(v)
                 select (T) Convert.ChangeType(v, typeof(T));
-            return [..converted];
+            return [.. converted];
         }
-    }
 
-    extension(KVObject kvObject)
-    {
         [Pure]
         public T GetEnumOrDefault<T>(string key, T defaultValue = default) where T : struct, Enum
             => kvObject.GetValueOrDefault(key)?.ToEnum<T>() ?? defaultValue;
@@ -41,9 +36,9 @@ public static partial class KVObjectExtensions
 
 
         [Pure]
-        public T[] ParseEnumArray<T>(bool spaceIsSeparator = true, bool ignoreNonNumericChars = false) where T : struct, Enum
+        public T[] ParseEnumArray<T>() where T : struct, Enum
         {
-            var values = kvObject.ParseArray<string>(spaceIsSeparator, ignoreNonNumericChars);
+            var values = kvObject.ParseTextArray<string>();
             var array  = new T[values.Length];
             int index  = 0;
             foreach (var value in values)
@@ -56,12 +51,6 @@ public static partial class KVObjectExtensions
 
     [GeneratedRegex(@"[,;\s]+")]
     private static partial Regex SeparatorsWithSpace { get; }
-
-    [GeneratedRegex(@"[,;]+")]
-    private static partial Regex SeparatorsWithoutSpace { get; }
-
-    [GeneratedRegex(@"[^\d\-+.,:\s]*")]
-    private static partial Regex NonNumericChars { get; }
 
     #endregion
 }

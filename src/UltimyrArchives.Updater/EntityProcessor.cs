@@ -1,5 +1,4 @@
-﻿using Magus.Common.Dota.ModelsV2;
-using Magus.Data.Models.Dota;
+﻿using Magus.Data.Models.Dota;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 using UltimyrArchives.Updater.Constants;
@@ -40,36 +39,36 @@ internal sealed class EntityProcessor(ILogger<EntityProcessor> logger, GameFileP
     {
         Localizations localizations;
 
-        using var gameFileProvider = gameFileProviderFactory.Create();
-        localizations = await new LocalizationsBuilder(gameFileProvider)
+        using var pak01Provider = gameFileProviderFactory.CreatePak01Provider();
+        localizations = await new LocalizationsBuilder(pak01Provider)
             .WithAbilities(StringUtils.CleanSimple) // TODO should 'clean' here or later when formatting values? 
             .WithDota(StringUtils.CleanSimple)
             .WithHeroLore(StringUtils.CleanSimple)
-            .BuildAsync()
-            .ConfigureAwait(false);
-
-        var kvSerializerOptions = new KVSerializerOptions { HasEscapeSequences = true };
-        var kvAbilityIds        = await gameFileProvider.GetPak01KVFileAsync(Pak01.NpcAbilityIds, kvSerializerOptions);
-        var kvAbilities         = await gameFileProvider.GetPak01KVFileAsync(Pak01.NpcAbilities, kvSerializerOptions);
-        var kvItems             = await gameFileProvider.GetPak01KVFileAsync(Pak01.Items, kvSerializerOptions);
-        var kvHeroes            = await gameFileProvider.GetPak01KVFileAsync(Pak01.NpcHeroes, kvSerializerOptions);
+            .BuildAsync();
+        
+        var kvAbilityIds = await pak01Provider.GetKVDocumentAsync(Pak01.NpcAbilityIds);
+        var kvAbilities  = await pak01Provider.GetKVDocumentAsync(Pak01.NpcAbilities);
+        var kvItems      = await pak01Provider.GetKVDocumentAsync(Pak01.Items);
+        var kvHeroes     = await pak01Provider.GetKVDocumentAsync(Pak01.NpcHeroes);
 
         var baseAbility      = kvAbilities.GetSingleValue(InternalName.AbilityBase);
         var baseHero         = kvHeroes.GetSingleValue(InternalName.HeroBase);
         var itemConverter    = new ItemConverter(baseAbility, ConvertAbilityIds(kvAbilityIds, "ItemAbilities"));
         var abilityConverter = new UnitAbilityConverter(baseAbility, ConvertAbilityIds(kvAbilityIds, "UnitAbilities"));
-        var heroConverter    = new HeroConverter(baseHero);
+        var heroConverter    = new HeroConverter(baseHero, abilityConverter);
 
         var items         = ConvertEntities(kvItems.Root.Where(NotVersion), itemConverter);
         var unitAbilities = ConvertEntities(kvAbilities.Root.Where(AbilityFilter), abilityConverter);
         var heroes        = ConvertEntities(kvHeroes.Root.Where(HeroFilter), heroConverter);
         foreach (var heroName in heroes.Keys)
         {
-            var heroAbilityFile = await gameFileProvider.GetPak01KVFileAsync(Pak01.GetHeroAbilities(heroName));
+            // TODO how to handle abilities now in with hero and changed structure?
+            // also exclude unused abilities (e.g. not included in AbilityN)
+            var heroAbilityFile = await pak01Provider.GetKVDocumentAsync(Pak01.GetHeroAbilities(heroName));
             unitAbilities.AddRange(ConvertEntities(heroAbilityFile.Root.Where(NotVersion), abilityConverter));
         }
 
-        // TODO processc
+        // TODO process
 
         return [];
     }
@@ -104,6 +103,7 @@ internal sealed class EntityProcessor(ILogger<EntityProcessor> logger, GameFileP
         Dictionary<string, int> abilityIds = new(StringComparer.InvariantCultureIgnoreCase);
         foreach ((string name, KVObject ability) in kvAbilityIds[groupKey]["Locked"])
         {
+            // TODO collect all ids and log all duplicates at end?
             var abilityId = ability.ToInt32(CultureInfo.InvariantCulture);
             if (!abilityIds.TryAdd(name, abilityId))
                 logger.LogWarning("Possible duplicate ability_id for {name}, tried adding {newId} alongside {existingId}", name, abilityId, abilityIds[name]);

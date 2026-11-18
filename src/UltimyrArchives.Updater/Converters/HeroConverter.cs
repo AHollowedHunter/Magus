@@ -5,57 +5,66 @@ using ValveResourceFormat.Serialization.KeyValues;
 
 namespace UltimyrArchives.Updater.Converters;
 
-public sealed class HeroConverter(KVObject baseHero) : IKVObjectConverter<Hero>
+public sealed class HeroConverter(KVObject baseHero, UnitAbilityConverter abilityConverter) : IKVObjectConverter<Hero>
 {
     private readonly BaseHeroValues _baseHero = ConvertBaseHero(baseHero);
 
-    public Hero Convert(string name, KVObject kvHero) => new()
+    // TODO should load hero abilities here
+    // match Abilities (AbilityN) to AbilityDefinitions?
+    // match Talents too?
+    // what about any abilities not either? is there?
+    // what about logging? move ConvertEntities? 
+    public Hero Convert(string name, KVObject kvHero)
     {
-        InternalName       = name,
-        Id                 = kvHero["HeroID"].ToInt32(CultureInfo.InvariantCulture),
-        HeroOrderId        = kvHero["HeroOrderID"].ToInt16(CultureInfo.InvariantCulture),
-        IsEnabled          = kvHero.GetBooleanProperty("Enabled"),
-        InCaptainsMode     = kvHero.GetBooleanProperty("CMEnabled"),
-        NameAliases        = kvHero.GetValueOrDefault("NameAliases").ParseArray<string>(),
-        HeroGlowColor      = ParseColor(kvHero.GetValueOrDefault("HeroGlowColor")),
-        SimilarHeroes      = kvHero.GetValueOrDefault("SimilarHeroes").ParseArray<int>(),
-        Complexity         = kvHero["Complexity"].ToByte(CultureInfo.InvariantCulture),
-        Role               = kvHero["Role"].ParseEnumArray<Role>(),
-        Rolelevels         = kvHero["Rolelevels"].ParseArray<byte>(),
-        Abilities          = ParseAbilities(kvHero),
-        AbilityTalentStart = kvHero.GetInt16OrDefault("AbilityTalentStart", _baseHero.AbilityTalentStart, CultureInfo.InvariantCulture),
-        // Attributes
-        AttributePrimary          = kvHero["AttributePrimary"].ToEnum<AttributePrimary>(),
-        AttributeBaseAgility      = kvHero["AttributeBaseAgility"].ToInt16(CultureInfo.InvariantCulture),
-        AttributeAgilityGain      = kvHero["AttributeAgilityGain"].ToSingle(CultureInfo.InvariantCulture),
-        AttributeBaseStrength     = kvHero["AttributeBaseStrength"].ToInt16(CultureInfo.InvariantCulture),
-        AttributeStrengthGain     = kvHero["AttributeStrengthGain"].ToSingle(CultureInfo.InvariantCulture),
-        AttributeBaseIntelligence = kvHero["AttributeBaseIntelligence"].ToInt16(CultureInfo.InvariantCulture),
-        AttributeIntelligenceGain = kvHero["AttributeIntelligenceGain"].ToSingle(CultureInfo.InvariantCulture),
-        AttackCapabilities        = kvHero["AttackCapabilities"].ToEnum<AttackCapabilities>(),
-        // Everything below here typically inherits the default.
-        AttackDamageMin      = kvHero.GetInt16OrDefault("AttackDamageMin", _baseHero.AttackDamageMin, CultureInfo.InvariantCulture),
-        AttackDamageMax      = kvHero.GetInt16OrDefault("AttackDamageMax", _baseHero.AttackDamageMax, CultureInfo.InvariantCulture),
-        AttackRate           = kvHero.GetSingleOrDefault("AttackRate", _baseHero.AttackRate, CultureInfo.InvariantCulture),
-        BaseAttackSpeed      = kvHero.GetInt16OrDefault("BaseAttackSpeed", _baseHero.BaseAttackSpeed, CultureInfo.InvariantCulture),
-        AttackAnimationPoint = kvHero.GetSingleOrDefault("AttackAnimationPoint", _baseHero.AttackAnimationPoint, CultureInfo.InvariantCulture),
-        AttackRange          = kvHero.GetSingleOrDefault("AttackRange", _baseHero.AttackRange, CultureInfo.InvariantCulture),
-        ProjectileSpeed      = kvHero.GetSingleOrDefault("ProjectileSpeed", _baseHero.ProjectileSpeed, CultureInfo.InvariantCulture),
-        ArmorPhysical        = kvHero.GetInt16OrDefault("ArmorPhysical", _baseHero.ArmorPhysical, CultureInfo.InvariantCulture),
-        MagicalResistance    = kvHero.GetInt16OrDefault("MagicalResistance", _baseHero.MagicalResistance, CultureInfo.InvariantCulture),
-        MovementSpeed        = kvHero.GetInt16OrDefault("MovementSpeed", _baseHero.MovementSpeed, CultureInfo.InvariantCulture),
-        MovementTurnRate     = kvHero.GetSingleOrDefault("MovementTurnRate", _baseHero.MovementTurnRate, CultureInfo.InvariantCulture),
-        VisionDaytimeRange   = kvHero.GetInt16OrDefault("VisionDaytimeRange", _baseHero.VisionDaytimeRange, CultureInfo.InvariantCulture),
-        VisionNighttimeRange = kvHero.GetInt16OrDefault("VisionNighttimeRange", _baseHero.VisionNighttimeRange, CultureInfo.InvariantCulture),
-        StatusHealth         = kvHero.GetInt16OrDefault("StatusHealth", _baseHero.StatusHealth, CultureInfo.InvariantCulture),
-        StatusHealthRegen    = kvHero.GetSingleOrDefault("StatusHealthRegen", _baseHero.StatusHealthRegen, CultureInfo.InvariantCulture),
-        StatusMana           = kvHero.GetInt16OrDefault("StatusMana", _baseHero.StatusMana, CultureInfo.InvariantCulture),
-        StatusManaRegen      = kvHero.GetSingleOrDefault("StatusManaRegen", _baseHero.StatusManaRegen, CultureInfo.InvariantCulture),
-    };
+        var abilityIndexes = GetAbilityIndexes(kvHero);
+        return new Hero
+        {
+            InternalName              = name,
+            Id                        = kvHero["HeroID"].ToInt32(CultureInfo.InvariantCulture),
+            HeroOrderId               = kvHero["HeroOrderID"].ToInt16(CultureInfo.InvariantCulture),
+            IsEnabled                 = kvHero.GetBooleanProperty("Enabled"),
+            InCaptainsMode            = kvHero.GetBooleanProperty("CMEnabled"),
+            NameAliases               = kvHero.GetValueOrDefault("NameAliases")?.ParseTextArray<string>() ?? [],
+            HeroGlowColor             = ParseColor(kvHero.GetValueOrDefault("HeroGlowColor")),
+            SimilarHeroes             = kvHero.GetValueOrDefault("SimilarHeroes")?.ParseTextArray<int>() ?? [],
+            Complexity                = kvHero["Complexity"].ToByte(CultureInfo.InvariantCulture),
+            Role                      = kvHero["Role"].ParseEnumArray<Role>(),
+            Rolelevels                = kvHero["Rolelevels"].ParseTextArray<byte>(),
+            Abilities                 = abilityIndexes,
+            AbilityTalentStart        = kvHero.GetInt16OrDefault("AbilityTalentStart", _baseHero.AbilityTalentStart, CultureInfo.InvariantCulture),
+            // Attributes
+            AttributePrimary          = kvHero["AttributePrimary"].ToEnum<AttributePrimary>(),
+            AttributeBaseAgility      = kvHero["AttributeBaseAgility"].ToInt16(CultureInfo.InvariantCulture),
+            AttributeAgilityGain      = kvHero["AttributeAgilityGain"].ToSingle(CultureInfo.InvariantCulture),
+            AttributeBaseStrength     = kvHero["AttributeBaseStrength"].ToInt16(CultureInfo.InvariantCulture),
+            AttributeStrengthGain     = kvHero["AttributeStrengthGain"].ToSingle(CultureInfo.InvariantCulture),
+            AttributeBaseIntelligence = kvHero["AttributeBaseIntelligence"].ToInt16(CultureInfo.InvariantCulture),
+            AttributeIntelligenceGain = kvHero["AttributeIntelligenceGain"].ToSingle(CultureInfo.InvariantCulture),
+            AttackCapabilities        = kvHero["AttackCapabilities"].ToEnum<AttackCapabilities>(),
+            // Everything below here typically inherits the default.
+            AttackDamageMin           = kvHero.GetInt16OrDefault("AttackDamageMin", _baseHero.AttackDamageMin, CultureInfo.InvariantCulture),
+            AttackDamageMax           = kvHero.GetInt16OrDefault("AttackDamageMax", _baseHero.AttackDamageMax, CultureInfo.InvariantCulture),
+            AttackRate                = kvHero.GetSingleOrDefault("AttackRate", _baseHero.AttackRate, CultureInfo.InvariantCulture),
+            BaseAttackSpeed           = kvHero.GetInt16OrDefault("BaseAttackSpeed", _baseHero.BaseAttackSpeed, CultureInfo.InvariantCulture),
+            AttackAnimationPoint      = kvHero.GetSingleOrDefault("AttackAnimationPoint", _baseHero.AttackAnimationPoint, CultureInfo.InvariantCulture),
+            AttackRange               = kvHero.GetSingleOrDefault("AttackRange", _baseHero.AttackRange, CultureInfo.InvariantCulture),
+            ProjectileSpeed           = kvHero.GetSingleOrDefault("ProjectileSpeed", _baseHero.ProjectileSpeed, CultureInfo.InvariantCulture),
+            ArmorPhysical             = kvHero.GetInt16OrDefault("ArmorPhysical", _baseHero.ArmorPhysical, CultureInfo.InvariantCulture),
+            MagicalResistance         = kvHero.GetInt16OrDefault("MagicalResistance", _baseHero.MagicalResistance, CultureInfo.InvariantCulture),
+            MovementSpeed             = kvHero.GetInt16OrDefault("MovementSpeed", _baseHero.MovementSpeed, CultureInfo.InvariantCulture),
+            MovementTurnRate          = kvHero.GetSingleOrDefault("MovementTurnRate", _baseHero.MovementTurnRate, CultureInfo.InvariantCulture),
+            VisionDaytimeRange        = kvHero.GetInt16OrDefault("VisionDaytimeRange", _baseHero.VisionDaytimeRange, CultureInfo.InvariantCulture),
+            VisionNighttimeRange      = kvHero.GetInt16OrDefault("VisionNighttimeRange", _baseHero.VisionNighttimeRange, CultureInfo.InvariantCulture),
+            StatusHealth              = kvHero.GetInt16OrDefault("StatusHealth", _baseHero.StatusHealth, CultureInfo.InvariantCulture),
+            StatusHealthRegen         = kvHero.GetSingleOrDefault("StatusHealthRegen", _baseHero.StatusHealthRegen, CultureInfo.InvariantCulture),
+            StatusMana                = kvHero.GetInt16OrDefault("StatusMana", _baseHero.StatusMana, CultureInfo.InvariantCulture),
+            StatusManaRegen           = kvHero.GetSingleOrDefault("StatusManaRegen", _baseHero.StatusManaRegen, CultureInfo.InvariantCulture),
+        };
+    }
 
     private static uint ParseColor(KVObject? value)
     {
-        var values = value.ParseArray<uint>();
+        var values = value?.ParseTextArray<uint>() ?? [];
         if (values.Length == 0)
             return 0;
 
@@ -66,18 +75,16 @@ public sealed class HeroConverter(KVObject baseHero) : IKVObjectConverter<Hero>
         return colour;
     }
 
-    private static Dictionary<int, string> ParseAbilities(KVObject kvHero)
+    private static Dictionary<int, string> GetAbilityIndexes(KVObject kvHero)
     {
-        var abilityValues = kvHero.Where(x => Rx.AbilityKey.IsMatch(x.Key)).ToArray();
-        var abilities     = new Dictionary<int, string>(abilityValues.Length);
-        foreach (var ability in abilityValues)
-        {
-            var match = Rx.AbilityKey.Match(ability.Key);
-            var index = int.Parse(match.Groups["index"].Value, CultureInfo.InvariantCulture);
-            abilities.Add(index, ability.Value.ToString(CultureInfo.InvariantCulture));
-        }
+        // Max 'AbilityN' seen (7.41f) is 22 ... so why not pick 25 if pseudo-micro-optimising?
+        var abilityIndexes = new Dictionary<int, string>(25);
 
-        return abilities;
+        foreach ((string key, KVObject value) in kvHero.Children)
+            if (Rx.AbilityKey.Match(key) is { Success: true } match)
+                abilityIndexes.Add(int.Parse(match.Groups["index"].Value, CultureInfo.InvariantCulture), value.ToString(CultureInfo.InvariantCulture));
+
+        return abilityIndexes;
     }
 
     private static BaseHeroValues ConvertBaseHero(KVObject baseHero) => new()

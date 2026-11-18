@@ -36,21 +36,21 @@ public sealed class ItemConverter(KVObject baseAbility, Dictionary<string, int> 
             SpellDispellableType   = item.GetEnumOrDefault<SpellDispellableType>("SpellDispellableType"),
 
             // Stats
-            AbilityCastRange          = item.GetValueOrDefault("AbilityCastRange")?.ParseArray<float>() ?? BaseAbility.AbilityCastRange,
-            AbilityOvershootCastRange = item.GetValueOrDefault("AbilityOvershootCastRange")?.ParseArray<float>() ?? BaseAbility.AbilityOvershootCastRange,
-            AbilityCastRangeBuffer    = item.GetValueOrDefault("AbilityCastRangeBuffer")?.ParseArray<float>() ?? BaseAbility.AbilityCastRangeBuffer,
-            AbilityCastPoint          = item.GetValueOrDefault("AbilityCastPoint")?.ParseArray<float>() ?? BaseAbility.AbilityCastPoint,
-            AbilityChannelTime        = item.GetValueOrDefault("AbilityChannelTime")?.ParseArray<float>() ?? BaseAbility.AbilityChannelTime,
-            AbilityCooldown           = item.GetValueOrDefault("AbilityCooldown")?.ParseArray<float>() ?? BaseAbility.AbilityCooldown,
-            AbilityDuration           = item.GetValueOrDefault("AbilityDuration")?.ParseArray<float>() ?? BaseAbility.AbilityDuration,
-            AbilityCharges            = item.GetValueOrDefault("AbilityCharges")?.ParseArray<float>() ?? BaseAbility.AbilityCharges,
-            AbilityChargeRestoreTime  = item.GetValueOrDefault("AbilityChargeRestoreTime")?.ParseArray<float>() ?? BaseAbility.AbilityChargeRestoreTime,
-            AbilityDamage             = item.GetValueOrDefault("AbilityDamage")?.ParseArray<float>() ?? BaseAbility.AbilityDamage,
-            AbilityManaCost           = item.GetValueOrDefault("AbilityManaCost")?.ParseArray<float>() ?? BaseAbility.AbilityManaCost,
-            AbilityHealthCost         = item.GetValueOrDefault("AbilityHealthCost")?.ParseArray<float>() ?? BaseAbility.AbilityHealthCost,
+            AbilityCastRange          = item.GetValueOrDefault("AbilityCastRange")?.ParseTextArray<float>() ?? BaseAbility.AbilityCastRange,
+            AbilityOvershootCastRange = item.GetValueOrDefault("AbilityOvershootCastRange")?.ParseTextArray<float>() ?? BaseAbility.AbilityOvershootCastRange,
+            AbilityCastRangeBuffer    = item.GetValueOrDefault("AbilityCastRangeBuffer")?.ParseTextArray<float>() ?? BaseAbility.AbilityCastRangeBuffer,
+            AbilityCastPoint          = item.GetValueOrDefault("AbilityCastPoint")?.ParseTextArray<float>() ?? BaseAbility.AbilityCastPoint,
+            AbilityChannelTime        = item.GetValueOrDefault("AbilityChannelTime")?.ParseTextArray<float>() ?? BaseAbility.AbilityChannelTime,
+            AbilityCooldown           = item.GetValueOrDefault("AbilityCooldown")?.ParseTextArray<float>() ?? BaseAbility.AbilityCooldown,
+            AbilityDuration           = item.GetValueOrDefault("AbilityDuration")?.ParseTextArray<float>() ?? BaseAbility.AbilityDuration,
+            AbilityCharges            = item.GetValueOrDefault("AbilityCharges")?.ParseTextArray<float>() ?? BaseAbility.AbilityCharges,
+            AbilityChargeRestoreTime  = item.GetValueOrDefault("AbilityChargeRestoreTime")?.ParseTextArray<float>() ?? BaseAbility.AbilityChargeRestoreTime,
+            AbilityDamage             = item.GetValueOrDefault("AbilityDamage")?.ParseTextArray<float>() ?? BaseAbility.AbilityDamage,
+            AbilityManaCost           = item.GetValueOrDefault("AbilityManaCost")?.ParseTextArray<float>() ?? BaseAbility.AbilityManaCost,
+            AbilityHealthCost         = item.GetValueOrDefault("AbilityHealthCost")?.ParseTextArray<float>() ?? BaseAbility.AbilityHealthCost,
 
             // Item
-            ItemAliases          = item.GetValueOrDefault("ItemAliases").ParseArray<string>(),
+            ItemAliases          = item.GetValueOrDefault("ItemAliases")?.ParseTextArray<string>() ?? [],
             ItemCost             = item.GetInt32OrDefault("ItemCost", BaseAbility.ItemCost, CultureInfo.InvariantCulture),
             ItemInitialCharges   = item.GetInt32OrDefault("ItemInitialCharges", BaseAbility.ItemInitialCharges, CultureInfo.InvariantCulture),
             ItemRequiresCharges  = item.GetBooleanOrDefault("ItemRequiresCharges", BaseAbility.ItemRequiresCharges, CultureInfo.InvariantCulture),
@@ -76,10 +76,10 @@ public sealed class ItemConverter(KVObject baseAbility, Dictionary<string, int> 
         return kvoPair.Value.Count is 0
             ? new BasicValue(
                 kvoPair.Key,
-                kvoPair.Value.ParseArray<float>())
+                kvoPair.Value.ParseTextArray<float>())
             : new BasicValue(
                 kvoPair.Key,
-                kvoPair.Value["value"].ParseArray<float>(),
+                kvoPair.Value["value"].ParseTextArray<float>(),
                 kvoPair.Value.GetBooleanOrDefault("affected_by_aoe_increase"));
     }
 

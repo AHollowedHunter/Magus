@@ -89,7 +89,7 @@ internal sealed class LocalizationsBuilder
 
     private async ValueTask AddValues(Dictionary<string, string> dictionary, string language, string path, ValueConverter? valueConverter = null)
     {
-        KVDocument doc = await _gameFileProvider.GetPak01KVFileAsync(path, new KVSerializerOptions { HasEscapeSequences = true });
+        KVDocument doc = await _gameFileProvider.GetKVDocumentAsync(path, hasEscapeSequences: true);
         // Some files keep tokens directly under root, e.g. PatchNotes
         KVObject tokens  = doc.Root.GetValueOrDefault("Tokens") ?? doc;
         var      culture = LanguageMap.GetCulture(language);

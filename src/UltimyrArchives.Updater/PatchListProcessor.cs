@@ -20,9 +20,9 @@ internal sealed class PatchListProcessor(ILogger<PatchListProcessor> logger, Gam
 
     private Task<List<Patch>> GetPatchList()
     {
-        using var gameFileProvider = gameFileProviderFactory.Create();
+        using var pak01Provider = gameFileProviderFactory.CreatePak01Provider();
 
-        var patchManifest = gameFileProvider.GetPak01KVFile(Pak01.PatchNotes);
+        var patchManifest = pak01Provider.GetKVDocument(Pak01.PatchNotes);
 
         return Task.FromResult<List<Patch>>([..patchManifest.Root.Select(CreatePatchInfo)]);
     }

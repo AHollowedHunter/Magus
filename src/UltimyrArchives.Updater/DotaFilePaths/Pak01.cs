@@ -6,6 +6,8 @@ internal static class Pak01
 
     internal const string PatchNotes = "patchnotes/patchnotes.vdpn_c";
 
+    internal const string Scripts = "scripts/";
+    internal const string ScriptsNpc = "scripts/npc/";
     internal const string NpcAbilities = "scripts/npc/npc_abilities.txt";
     internal const string NpcHeroes = "scripts/npc/npc_heroes.txt";
     internal const string Items = "scripts/npc/items.txt";

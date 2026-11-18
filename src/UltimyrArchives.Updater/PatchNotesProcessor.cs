@@ -26,13 +26,13 @@ internal sealed class PatchNotesProcessor(ILogger<PatchNotesProcessor> logger, G
     {
         Localizations localizations;
         KVDocument    patchManifest;
-        using (var gameFileProvider = gameFileProviderFactory.Create())
+        using (var pak01Provider = gameFileProviderFactory.CreatePak01Provider())
         {
-            localizations = await new LocalizationsBuilder(gameFileProvider)
+            localizations = await new LocalizationsBuilder(pak01Provider)
                 .WithPatchNotes(StringUtils.CleanPatchNote)
                 .BuildAsync()
                 .ConfigureAwait(false);
-            patchManifest = await gameFileProvider.GetPak01KVFileAsync(Pak01.PatchNotes).ConfigureAwait(false);
+            patchManifest = await pak01Provider.GetKVDocumentAsync(Pak01.PatchNotes).ConfigureAwait(false);
         }
 
         var patchNoteConverter = new PatchNoteConverter();
