@@ -1013,8 +1013,9 @@ public class EntityUpdater
         Dictionary<string, byte> neutralItems = new Dictionary<string, byte>();
 
         foreach (var tier in kvNeutralItems.First(x => x.Name.Equals("neutral_tiers")))
-            foreach (var item in tier.First(x => x.Name == "items").Children)
-                neutralItems.Add(item.Name, byte.Parse(tier.Name));
+        foreach (var pool in tier.First(x => x.Name.Equals("item_pools")).Children) // 7.42 pools
+        foreach (var item in pool.First(x => x.Name == "items").Children)
+            neutralItems.Add(item.Name, byte.Parse(tier.Name));
 
         return neutralItems;
     }
