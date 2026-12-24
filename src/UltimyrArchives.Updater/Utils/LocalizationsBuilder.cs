@@ -89,18 +89,33 @@ internal sealed class LocalizationsBuilder
 
     private async ValueTask AddValues(Dictionary<string, string> dictionary, string language, string path, ValueConverter? valueConverter = null)
     {
-        KVDocument doc = await _gameFileProvider.GetKVDocumentAsync(path, hasEscapeSequences: true);
+        KVDocument doc     = await _gameFileProvider.GetKVDocumentAsync(path, hasEscapeSequences: true);
         // Some files keep tokens directly under root, e.g. PatchNotes
-        KVObject tokens  = doc.Root.GetValueOrDefault("Tokens") ?? doc;
-        var      culture = LanguageMap.GetCulture(language);
+        KVObject   tokens  = doc.Root.GetValueOrDefault("Tokens") ?? doc;
+        var        culture = LanguageMap.GetCulture(language);
         foreach (var tokenPair in tokens)
         {
             var value = tokenPair.Value.ToString(culture);
             if (valueConverter != null)
                 value = valueConverter(value);
-            if (!dictionary.TryAdd(tokenPair.Key, value))
-                Log.Warning("Failed to add value for '{Language}' '{TokenPairKey}' as it already exists.", language, tokenPair.Key);
-            // throw new InvalidOperationException($"Failed to add value for ('{language}', '{tokenPair.Key}') as it already exists.");
+            
+            if (dictionary.TryAdd(tokenPair.Key, value))
+                continue;
+            
+            if (dictionary.TryGetValue(tokenPair.Key, out var existingValue)
+                && existingValue.Equals(value))
+                Log.Debug(
+                    "Duplicate localization for '{Language}:{TokenPairKey}' with identical value '{ExistingValue}'",
+                    language,
+                    tokenPair.Key,
+                    existingValue);
+            else
+                Log.Warning(
+                    "Additional localization for '{Language}:{TokenPairKey}' with different values: Existing:'{ExistingValue}' New:{Value} ",
+                    language,
+                    tokenPair.Key,
+                    existingValue,
+                    value);
         }
     }
 }
