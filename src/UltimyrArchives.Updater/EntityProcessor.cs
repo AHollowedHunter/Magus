@@ -60,13 +60,6 @@ internal sealed class EntityProcessor(ILogger<EntityProcessor> logger, GameFileP
         var items         = ConvertEntities(kvItems.Root.Where(NotVersion), itemConverter);
         var unitAbilities = ConvertEntities(kvAbilities.Root.Where(AbilityFilter), abilityConverter);
         var heroes        = ConvertEntities(kvHeroes.Root.Where(HeroFilter), heroConverter);
-        foreach (var heroName in heroes.Keys)
-        {
-            // TODO how to handle abilities now in with hero and changed structure?
-            // also exclude unused abilities (e.g. not included in AbilityN)
-            var heroAbilityFile = await pak01Provider.GetKVDocumentAsync(Pak01.GetHeroAbilities(heroName));
-            unitAbilities.AddRange(ConvertEntities(heroAbilityFile.Root.Where(NotVersion), abilityConverter));
-        }
 
         // TODO process
 

@@ -31,7 +31,9 @@ public class Hero
     /// <remarks>
     /// Dictionary count may be less than max index, sometimes indexes are skipped. 
     /// </remarks>
-    public required Dictionary<int, string> Abilities { get; init; }
+    public required Dictionary<int, string> AbilityIndex { get; init; }
+    
+    public required IEnumerable<UnitAbility> AbilityDefinitions { get; init; }
 
     public int AbilityTalentStart { get; init; }
 

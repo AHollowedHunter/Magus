@@ -16,6 +16,10 @@ public sealed class HeroConverter(KVObject baseHero, UnitAbilityConverter abilit
     // what about logging? move ConvertEntities? 
     public Hero Convert(string name, KVObject kvHero)
     {
+        List<UnitAbility> abilities = new(kvHero["AbilityDefinitions"].Count);
+        foreach ((string abilityName, KVObject definition) in kvHero["AbilityDefinitions"])
+            abilities.Add(abilityConverter.Convert(abilityName, definition));
+
         var abilityIndexes = GetAbilityIndexes(kvHero);
         return new Hero
         {
@@ -30,7 +34,8 @@ public sealed class HeroConverter(KVObject baseHero, UnitAbilityConverter abilit
             Complexity                = kvHero["Complexity"].ToByte(CultureInfo.InvariantCulture),
             Role                      = kvHero["Role"].ParseEnumArray<Role>(),
             Rolelevels                = kvHero["Rolelevels"].ParseTextArray<byte>(),
-            Abilities                 = abilityIndexes,
+            AbilityIndex              = abilityIndexes,
+            AbilityDefinitions        = abilities,
             AbilityTalentStart        = kvHero.GetInt16OrDefault("AbilityTalentStart", _baseHero.AbilityTalentStart, CultureInfo.InvariantCulture),
             // Attributes
             AttributePrimary          = kvHero["AttributePrimary"].ToEnum<AttributePrimary>(),
