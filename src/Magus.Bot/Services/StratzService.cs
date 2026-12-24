@@ -66,33 +66,49 @@ public sealed class StratzService
     public async Task<StatsRecentResult> GetRecentStats(long accountId)
     {
         var query =
-            @"query ($steamid: Long!)
-{
+            @"
+query ($steamid: Long!) {
   player(steamAccountId: $steamid) {
-    MatchGroupBySteamId: matchesGroupBy( request: {
-      take: 25
-      gameModeIds: [1,22]
-      playerList: SINGLE
-      groupBy: STEAM_ACCOUNT_ID
-    }) {
-      ... on MatchGroupBySteamAccountIdType{ matchCount winCount avgImp avgKills avgDeaths avgAssists avgExperiencePerMinute avgGoldPerMinute avgKDA }
-    }
-    MatchGroupByHero: matchesGroupBy( request: {
-      take: 25
-      gameModeIds: [1,22]
-      playerList: SINGLE
-      groupBy: HERO
-    }) {
-      ... on MatchGroupByHeroType{ heroId matchCount winCount avgKills avgDeaths avgAssists avgExperiencePerMinute avgGoldPerMinute avgKDA avgImp }
-    }
-    simpleSummary{
-      matchCount
-      lastUpdateDateTime
-      heroes
-      {
-        heroId
+    MatchGroupBySteamId: matchesGroupBy(
+      request: {
+        take: 25
+        gameModeIds: [1, 22]
+        playerList: SINGLE
+        groupBy: STEAM_ACCOUNT_ID
+      }
+    ) {
+      ... on MatchGroupBySteamAccountIdType {
+        matchCount
         winCount
-        lossCount
+        avgImp
+        avgKills
+        avgDeaths
+        avgAssists
+        avgExperiencePerMinute
+        avgGoldPerMinute
+        avgKDA
+      }
+    }
+    MatchGroupByHero: matchesGroupBy(
+      request: {
+        take: 25
+        gameModeIds: [1, 22]
+        playerList: SINGLE
+        groupBy: HERO
+      }
+    ) {
+      ... on MatchGroupByHeroType {
+        heroId
+        matchCount
+        winCount
+        avgKills
+        avgDeaths
+        avgAssists
+        avgExperiencePerMinute
+        avgGoldPerMinute
+        avgKDA
+        avgImp
+        lastMatchDateTime
       }
     }
     steamAccount {
@@ -100,20 +116,49 @@ public sealed class StratzService
       avatar
       isAnonymous
     }
-    matches( request: {
-      isParsed: true
-      gameModeIds: [1,22]
-      take: 25
-      playerList: SINGLE
-    }) {
+    matches(
+      request: {
+        isParsed: true
+        gameModeIds: [1, 22]
+        take: 25
+        playerList: SINGLE
+      }
+    ) {
       id
+      gameMode
       analysisOutcome
       durationSeconds
       endDateTime
-      players(steamAccountId: $steamid) { isVictory networth level assists kills deaths heroId experiencePerMinute goldPerMinute }
+      players(steamAccountId: $steamid) {
+        isVictory
+        networth
+        level
+        assists
+        kills
+        deaths
+        heroId
+        experiencePerMinute
+        goldPerMinute
+      }
+    }
+    LastMatch: matches(
+      request: { isParsed: false, take: 1, playerList: SINGLE }
+    ) {
+      id
+      gameMode
+      durationSeconds
+      endDateTime
+      players(steamAccountId: $steamid) {
+        isVictory
+        assists
+        kills
+        deaths
+        heroId
+      }
     }
   }
-}";
+}
+";
 
         var response = await _stratz.SendQueryAsync<StatsRecentResult>(new GraphQL.GraphQLRequest(query, variables: new { steamid = accountId}));
         return response.Data;
