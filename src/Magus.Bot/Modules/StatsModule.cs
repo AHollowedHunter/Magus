@@ -7,11 +7,8 @@ using Magus.Common.Emotes;
 using Magus.Data.Extensions;
 using Magus.Data.Models.Dota;
 using Magus.Data.Models.Stratz.Results;
-using Magus.Data.Models.Stratz.Types;
 using Magus.Data.Services;
 using Microsoft.Extensions.Options;
-using MongoDB.Driver.Linq;
-using System.Text.RegularExpressions;
 
 namespace Magus.Bot.Modules;
 
@@ -329,7 +326,7 @@ public class StatsModule : InteractionModuleBase<SocketInteractionContext>
         sb.Append(" in ");
         sb.Append(SecondsToTime(match.DurationSeconds));
         sb.Append(" as ");
-        sb.Append(HeroEmotes.GetFromHeroId(player.HeroId));
+        sb.Append(HeroEmotes.Get(player.HeroId));
         sb.Append('\u202F');
         sb.Append(_localisationService.GetLocalisedHeroName(player.HeroId, locale));
 

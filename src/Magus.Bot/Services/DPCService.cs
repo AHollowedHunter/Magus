@@ -203,16 +203,16 @@ public class DPCService
         if (time != null)
         {
             var displayTime = DateTimeOffset.FromUnixTimeSeconds((long)time).ToString("ddd dd HH:mm");
-            var textSize = TextMeasurer.MeasureSize(displayTime, timeOptions);
-            timeOptions.Origin = new Point(anchor.x + 100 - (int)(textSize.Width / 2), anchor.y);
-            image.Mutate(x => x.DrawText(timeOptions, displayTime, new Color(new Rgb24(230, 230, 240))));
+            var textSize = TextMeasurer.Measure(displayTime, timeOptions);
+            timeOptions.Origin = new Point(anchor.x + 100 - (int)(textSize.Bounds.Width / 2), anchor.y);
+            image.Mutate(x => x.Paint(c => c.DrawText(timeOptions, displayTime, Brushes.Solid(Color.FromScaledVector(new Rgb24(230, 230, 240).ToScaledVector4())), null)));
         }
         if (node.TeamOne != null)
         {
             nameOptions.Origin = new Point(36 + anchor.x, 32 + anchor.y);
-            image.Mutate(x => x.DrawText(nameOptions, node.TeamOne.Name, Color.GhostWhite));
+            image.Mutate(x => x.Paint(c => c.DrawText(nameOptions, node.TeamOne.Name, Brushes.Solid(Color.GhostWhite), null)));
             scoreOptions.Origin = new Point(180 + anchor.x, 32 + anchor.y);
-            image.Mutate(x => x.DrawText(scoreOptions, node.TeamOneWins?.ToString() ?? "", Color.GhostWhite));
+            image.Mutate(x => x.Paint(c => c.DrawText(scoreOptions, node.TeamOneWins?.ToString() ?? "", Brushes.Solid(Color.GhostWhite), null)));
 
             if (teamLogos.ContainsKey(node.TeamOne.Id ?? -1))
                 image.Mutate(x => x.DrawImage(teamLogos[node.TeamOne.Id ?? -1], new Point(anchor.x + 2, anchor.y + 18), 1));
@@ -220,9 +220,9 @@ public class DPCService
         if (node.TeamTwo != null)
         {
             nameOptions.Origin = new Point(36 + anchor.x, 70 + anchor.y);
-            image.Mutate(x => x.DrawText(nameOptions, node.TeamTwo.Name, Color.GhostWhite));
+            image.Mutate(x => x.Paint(c => c.DrawText(nameOptions, node.TeamTwo.Name, Brushes.Solid(Color.GhostWhite), null)));
             scoreOptions.Origin = new Point(180 + anchor.x, 70 + anchor.y);
-            image.Mutate(x => x.DrawText(scoreOptions, node.TeamTwoWins?.ToString() ?? "", Color.GhostWhite));
+            image.Mutate(x => x.Paint(c => c.DrawText(scoreOptions, node.TeamTwoWins?.ToString() ?? "", Brushes.Solid(Color.GhostWhite), null)));
 
             if (teamLogos.ContainsKey(node.TeamTwo.Id ?? -1))
                 image.Mutate(x => x.DrawImage(teamLogos[node.TeamTwo.Id ?? -1], new Point(anchor.x + 2, anchor.y + 56), 1));

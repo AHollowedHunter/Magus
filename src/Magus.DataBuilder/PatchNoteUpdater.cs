@@ -232,7 +232,7 @@ public sealed class PatchNoteUpdater
         // For now, while hero, ability, item etc. data is not procesed, use existing ...Info stored
 
         try { await _meilisearchService.DeleteIndexAsync(nameof(PatchNote)); } catch { } // HACK for testing. Will use a swap index later.
-        string[] filterableAttributes =
+        FilterableAttribute[] filterableAttributes =
                 [
                     nameof(PatchNote.PatchNumber),
                     nameof(PatchNote.PatchNoteType),

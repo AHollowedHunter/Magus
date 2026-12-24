@@ -1270,7 +1270,7 @@ public class EntityUpdater
             entities.Add(itemLocalisation);
         }
 
-        string[] filterableAttributes = [nameof(Entity.EntityType), nameof(Entity.LinkedEntities), nameof(Entity.EntityFilters)];
+        FilterableAttribute[] filterableAttributes = [nameof(Entity.EntityType), nameof(Entity.LinkedEntities), nameof(Entity.EntityFilters)];
         string[] searchableAttributes =
         [
             nameof(Entity.Name),
@@ -1325,7 +1325,7 @@ public class EntityUpdater
 
         _logger.LogInformation("Updating EntityInfo documents");
         //meilisearch
-        string[] filterableAttributes = [nameof(EntityInfo.EntityType), nameof(EntityInfo.Locale)];
+        FilterableAttribute[] filterableAttributes = [nameof(EntityInfo.EntityType), nameof(EntityInfo.Locale)];
         string[] searchableAttributes = [nameof(EntityInfo.InternalName), nameof(EntityInfo.EntityId), nameof(EntityInfo.Locale)];
         Settings settings             = new() { FilterableAttributes = filterableAttributes, SearchableAttributes = searchableAttributes, };
         try { await _meilisearchService.DeleteIndexAsync(nameof(EntityInfo)); }
